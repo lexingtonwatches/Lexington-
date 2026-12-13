@@ -82,11 +82,12 @@
       <p class="text-sm text-[#d6cfc2] max-w-xl mx-auto">Elegí tus relojes favoritos, sumalos al carrito y enviá tu pedido directo para coordinar el pago y la entrega.</p>
       <div class="mt-4 inline-flex flex-wrap items-center justify-center gap-2 bg-[#11422c]/70 border border-[#b0893e]/60 rounded-full px-4 py-1.5 text-xs text-[#f7f3eb]">
         <span class="font-semibold text-[#b0893e] uppercase tracking-wider">Promo Packs:</span>
-        <span>2 relojes <strong>15% OFF</strong></span>
+        <span>2 u. <strong>20% OFF</strong></span>
         <span class="text-[#b0893e]">·</span>
-        <span>3 relojes <strong>20% OFF</strong></span>
+        <span>3 u. <strong>25% OFF</strong></span>
         <span class="text-[#b0893e]">·</span>
-        <span>4+ relojes <strong>25% OFF</strong></span>
+        <span>4+ u. <strong>35% OFF</strong></span>
+        <span class="text-[#d6cfc2]">(en 1 unidad)</span>
       </div>
     </div>
   </section>
@@ -111,17 +112,11 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <select id="strap-select" aria-label="Filtrar por tipo de malla" class="bg-white border border-[#dfd6c7] focus:border-[#11422c] focus:outline-none rounded px-3 py-1.5 text-sm text-[#1c1917] cursor-pointer">
           <option value="all">Malla: Todas</option>
           <option value="metal">Malla: Acero / Metal</option>
           <option value="silicona">Malla: Silicona / Goma</option>
-        </select>
-        <select id="budget-select" aria-label="Filtrar por presupuesto" class="bg-white border border-[#dfd6c7] focus:border-[#11422c] focus:outline-none rounded px-3 py-1.5 text-sm text-[#1c1917] cursor-pointer">
-          <option value="all">Presupuesto: Todos</option>
-          <option value="low">Hasta $35.000</option>
-          <option value="mid">$35.000 a $60.000</option>
-          <option value="high">Más de $60.000</option>
         </select>
         <select id="sort-select" aria-label="Ordenar relojes" class="bg-white border border-[#dfd6c7] focus:border-[#11422c] focus:outline-none rounded px-3 py-1.5 text-sm text-[#1c1917] cursor-pointer">
           <option value="featured">Orden del catálogo</option>
@@ -385,16 +380,40 @@
     }
 
     function getDiscountRate(totalQty) {
-      if (totalQty >= 4) return 0.25;
-      if (totalQty === 3) return 0.20;
-      if (totalQty === 2) return 0.15;
+      if (totalQty >= 4) return 0.35;
+      if (totalQty === 3) return 0.25;
+      if (totalQty === 2) return 0.20;
       return 0;
+    }
+
+    function calcCartPricing(entries) {
+      let subtotal = 0;
+      let totalQty = 0;
+      let cheapestWatch = null;
+      entries.forEach(([id, qty]) => {
+        const w = WATCHES.find(x => x.id === id);
+        if (!w) return;
+        subtotal += w.price * qty;
+        totalQty += qty;
+        if (!cheapestWatch || w.price < cheapestWatch.price) {
+          cheapestWatch = w;
+        }
+      });
+      const rate = getDiscountRate(totalQty);
+      const discountAmt = (rate > 0 && cheapestWatch) ? Math.round(cheapestWatch.price * rate) : 0;
+      return {
+        subtotal,
+        totalQty,
+        cheapestWatch,
+        rate,
+        discountAmt,
+        finalTotal: subtotal - discountAmt
+      };
     }
 
     const state = {
       brandFilter: "all",
       strapFilter: "all",
-      budgetFilter: "all",
       searchQuery: "",
       sortBy: "featured",
       cart: {},
@@ -463,9 +482,6 @@
           return false;
         }
         if (state.strapFilter !== "all" && getStrapType(w) !== state.strapFilter) return false;
-        if (state.budgetFilter === "low" && w.price > 35000) return false;
-        if (state.budgetFilter === "mid" && (w.price <= 35000 || w.price > 60000)) return false;
-        if (state.budgetFilter === "high" && w.price <= 60000) return false;
         if (!q) return true;
         return (
           w.title.toLowerCase().includes(q) ||
@@ -598,15 +614,15 @@
       badge.textContent = String(totalQty);
 
       if (totalQty === 0) {
-        promoBanner.textContent = "Sumá 2 relojes para 15% OFF · 3 para 20% OFF · 4+ para 25% OFF";
+        promoBanner.textContent = "Sumá 2 u. para 20% OFF · 3 u. para 25% OFF · 4+ u. para 35% OFF en 1 unidad";
       } else if (totalQty === 1) {
-        promoBanner.textContent = "¡Agregá 1 reloj más y desbloqueá 15% OFF en todo tu pedido!";
+        promoBanner.textContent = "¡Agregá 1 reloj más y tenés 20% OFF en 1 unidad!";
       } else if (totalQty === 2) {
-        promoBanner.textContent = "¡Tenés 15% OFF aplicado! Sumá 1 más para pasar a 20% OFF.";
+        promoBanner.textContent = "¡20% OFF aplicado en 1 unidad! Sumá 1 más para pasar a 25% OFF.";
       } else if (totalQty === 3) {
-        promoBanner.textContent = "¡Tenés 20% OFF aplicado! Sumá 1 más para llegar al 25% OFF.";
+        promoBanner.textContent = "¡25% OFF aplicado en 1 unidad! Sumá 1 más para llegar al 35% OFF.";
       } else {
-        promoBanner.textContent = "¡Máximo beneficio activo: 25% OFF en todo tu pedido!";
+        promoBanner.textContent = "¡Máximo beneficio activo: 35% OFF en 1 unidad!";
       }
 
       if (entries.length === 0) {
@@ -648,21 +664,19 @@
         `;
       }).join("");
 
-      const rate = getDiscountRate(totalQty);
-      const discountAmt = Math.round(subtotal * rate);
-      const finalTotal = subtotal - discountAmt;
+      const pricing = calcCartPricing(entries);
 
-      if (rate > 0) {
+      if (pricing.rate > 0) {
         subtotalRow.classList.remove("hidden");
         discountRow.classList.remove("hidden");
-        subtotalEl.textContent = formatARS(subtotal);
-        discountLabel.textContent = `Descuento (${Math.round(rate * 100)}% OFF por ${totalQty} relojes)`;
-        discountAmountEl.textContent = "-" + formatARS(discountAmt);
+        subtotalEl.textContent = formatARS(pricing.subtotal);
+        discountLabel.textContent = `Descuento (${Math.round(pricing.rate * 100)}% OFF en 1 u.)`;
+        discountAmountEl.textContent = "-" + formatARS(pricing.discountAmt);
       } else {
         subtotalRow.classList.add("hidden");
         discountRow.classList.add("hidden");
       }
-      totalEl.textContent = formatARS(finalTotal);
+      totalEl.textContent = formatARS(pricing.finalTotal);
     }
 
     function buildOrderMessage() {
@@ -670,8 +684,6 @@
       if (entries.length === 0) return "";
       const name = document.getElementById("customer-name").value.trim();
       const note = document.getElementById("customer-note").value.trim();
-      let subtotal = 0;
-      let totalQty = 0;
       const lines = [
         "Hola LEXINGTON! Quiero hacer el siguiente pedido por encargo:",
         ""
@@ -680,19 +692,15 @@
         const w = WATCHES.find(x => x.id === id);
         if (!w) return;
         const sub = w.price * qty;
-        subtotal += sub;
-        totalQty += qty;
         lines.push(`• ${qty}x ${w.title} (${formatARS(w.price)} c/u) = ${formatARS(sub)}`);
       });
-      const rate = getDiscountRate(totalQty);
-      const discountAmt = Math.round(subtotal * rate);
-      const total = subtotal - discountAmt;
+      const pricing = calcCartPricing(entries);
       lines.push("");
-      if (rate > 0) {
-        lines.push(`Subtotal: ${formatARS(subtotal)}`);
-        lines.push(`Descuento pack (${Math.round(rate * 100)}% OFF): -${formatARS(discountAmt)}`);
+      if (pricing.rate > 0 && pricing.cheapestWatch) {
+        lines.push(`Subtotal: ${formatARS(pricing.subtotal)}`);
+        lines.push(`Descuento (${Math.round(pricing.rate * 100)}% OFF en 1 u.): -${formatARS(pricing.discountAmt)}`);
       }
-      lines.push(`Total estimado: ${formatARS(total)}`);
+      lines.push(`Total estimado: ${formatARS(pricing.finalTotal)}`);
       if (name) lines.push(`Nombre: ${name}`);
       if (note) lines.push(`Consulta: ${note}`);
       lines.push("¿Cómo coordinamos el pago y la entrega?");
@@ -767,11 +775,6 @@
       renderAll();
     });
 
-    document.getElementById("budget-select").addEventListener("change", e => {
-      state.budgetFilter = e.target.value;
-      renderAll();
-    });
-
     document.getElementById("sort-select").addEventListener("change", e => {
       state.sortBy = e.target.value;
       renderAll();
@@ -780,12 +783,10 @@
     document.getElementById("reset-filters-btn").addEventListener("click", () => {
       state.brandFilter = "all";
       state.strapFilter = "all";
-      state.budgetFilter = "all";
       state.searchQuery = "";
       state.sortBy = "featured";
       document.getElementById("search-input").value = "";
       document.getElementById("strap-select").value = "all";
-      document.getElementById("budget-select").value = "all";
       document.getElementById("sort-select").value = "featured";
       renderAll();
     });
